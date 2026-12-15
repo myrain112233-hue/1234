@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Busan Soul — 부산 데이트 카페 매니저</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,500;0,700;1,500;1,700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #EAE4D3; margin: 0; }
+    .font-serif { font-family: 'Playfair Display', Georgia, serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    const BUSAN_DISTRICTS = [
+      '전체', '부산진구', '수영구', '해운대구', '영도구', '기장군',
+      '동래구', '금정구', '남구', '중구', '동구', '사하구', '강서구',
+      '북구', '연제구', '사상구', '서구'
+    ];
+
+    const DISTRICT_META = {
+      부산진구: { lat: 35.1578, lng: 129.0648, mapPos: { top: '48%', left: '53%' }, nextSpots: [{ type: '산책/쇼핑', name: '전포공구길 & 빈티지 소품샵 투어', walkMin: 3, estCost: 0 }, { type: '저녁/다이닝', name: '전리단길 감성 양식·파스타 펍', walkMin: 5, estCost: 38000 }] },
+      수영구: { lat: 35.1547, lng: 129.1186, mapPos: { top: '53%', left: '66%' }, nextSpots: [{ type: '산책/야경', name: '광안리 해수욕장 백사장 & 드론쇼 관람', walkMin: 2, estCost: 0 }, { type: '저녁/회센터', name: '민락동 수변공원 오션뷰 회·해산물', walkMin: 7, estCost: 45000 }] },
+      해운대구: { lat: 35.1631, lng: 129.1636, mapPos: { top: '47%', left: '76%' }, nextSpots: [{ type: '산책/열차', name: '해운대 블루라인파크 해변열차 & 달맞이길', walkMin: 5, estCost: 14000 }, { type: '저녁/맛집', name: '해리단길 & 해운대 시장 로컬 맛집', walkMin: 4, estCost: 35000 }] },
+      영도구: { lat: 35.0785, lng: 129.0452, mapPos: { top: '76%', left: '51%' }, nextSpots: [{ type: '산책/포토', name: '흰여울문화마을 해안터널 & 절영해안산책로', walkMin: 4, estCost: 0 }, { type: '문화/야경', name: '영도대교 도개 관람 & 남포동 포장마차 거리', walkMin: 12, estCost: 30000 }] },
+      기장군: { lat: 35.2446, lng: 129.2223, mapPos: { top: '23%', left: '84%' }, nextSpots: [{ type: '산책/사찰', name: '해동용궁사 해안 절벽 산책 & 오시리아 해안길', walkMin: 8, estCost: 0 }, { type: '저녁/특산', name: '연화리 전복죽·해산물 모둠 & 기장 대게', walkMin: 6, estCost: 55000 }] },
+      동래구: { lat: 35.1965, lng: 129.0938, mapPos: { top: '36%', left: '58%' }, nextSpots: [{ type: '산책/힐링', name: '온천천 시민공원 수변 산책로 & 벚꽃길', walkMin: 2, estCost: 0 }, { type: '저녁/전통', name: '동래파전 골목 & 온천장 족욕 체험', walkMin: 9, estCost: 32000 }] },
+      금정구: { lat: 35.2429, lng: 129.0921, mapPos: { top: '21%', left: '57%' }, nextSpots: [{ type: '산책/쇼핑', name: '부산대 앞 젊음의거리 & 온천천 상류 산책', walkMin: 4, estCost: 0 }, { type: '맛집/보양', name: '금정산성 흑염소 불고기 & 산성막걸리', walkMin: 15, estCost: 42000 }] },
+      남구: { lat: 35.1365, lng: 129.0843, mapPos: { top: '61%', left: '61%' }, nextSpots: [{ type: '산책/트레킹', name: '이기대 해안산책로 & 오륙도 스카이워크', walkMin: 6, estCost: 0 }, { type: '저녁/대학가', name: '경성대·부경대 문화골목 이자카야·다이닝', walkMin: 5, estCost: 34000 }] },
+      중구: { lat: 35.1062, lng: 129.0323, mapPos: { top: '67%', left: '46%' }, nextSpots: [{ type: '전망/야경', name: '용두산공원 부산타워 야경 & 보수동 책방골목', walkMin: 5, estCost: 12000 }, { type: '야시장/먹거리', name: '부평깡통야시장 & 국제시장 길거리 투어', walkMin: 4, estCost: 25000 }] },
+      동구: { lat: 35.1293, lng: 129.0455, mapPos: { top: '58%', left: '51%' }, nextSpots: [{ type: '산책/야경', name: '초량 이바구길 모노레일 & 168계단 전망대', walkMin: 5, estCost: 0 }, { type: '맛집/특화', name: '초량 차이나타운 만두 & 부산역 밀면 투어', walkMin: 6, estCost: 24000 }] },
+      사하구: { lat: 35.0465, lng: 128.9665, mapPos: { top: '78%', left: '34%' }, nextSpots: [{ type: '일몰/분수', name: '다대포해수욕장 꿈의 낙조분수 & 고우니 생태길', walkMin: 3, estCost: 0 }, { type: '포토/마을', name: '감천문화마을 어린왕자 포토존 산책', walkMin: 15, estCost: 10000 }] },
+      강서구: { lat: 35.0955, lng: 128.9052, mapPos: { top: '58%', left: '20%' }, nextSpots: [{ type: '생태/산책', name: '을숙도 생태공원 & 맥도생태공원 갈대밭', walkMin: 8, estCost: 0 }, { type: '드라이브', name: '명지 오션시티 수변공원 & 가덕도 해안도로', walkMin: 5, estCost: 35000 }] },
+      북구: { lat: 35.1972, lng: 129.0135, mapPos: { top: '30%', left: '43%' }, nextSpots: [{ type: '공원/산책', name: '화명생태공원 낙동강변 자전거·노을 산책', walkMin: 7, estCost: 0 }, { type: '맛집/번화가', name: '덕천 젊음의거리 로컬 맛집 & 펍', walkMin: 5, estCost: 32000 }] },
+      연제구: { lat: 35.1762, lng: 129.0798, mapPos: { top: '42%', left: '57%' }, nextSpots: [{ type: '산책/야경', name: '부산시민공원 & 온천천 야간 조명 산책', walkMin: 6, estCost: 0 }, { type: '먹거리골목', name: '연산동 오방맛길 활기찬 저녁 데이트', walkMin: 4, estCost: 35000 }] },
+      사상구: { lat: 35.1526, lng: 128.9912, mapPos: { top: '48%', left: '37%' }, nextSpots: [{ type: '공원/피크닉', name: '삼락생태공원 낙동강 노을 & 유채꽃/벚꽃길', walkMin: 6, estCost: 0 }, { type: '쇼핑/식사', name: '사상 애플아울렛 & 르네시떼 다이닝', walkMin: 5, estCost: 30000 }] },
+      서구: { lat: 35.0758, lng: 129.0175, mapPos: { top: '73%', left: '42%' }, nextSpots: [{ type: '케이블카/바다', name: '송도 해상케이블카 & 송도 용궁구름다리', walkMin: 3, estCost: 17000 }, { type: '저녁/조개구이', name: '암남공원 해안 산책 & 조개구이 포장마차', walkMin: 8, estCost: 45000 }] }
+    };
+
+    const REAL_BUSAN_CAFES = {
+      부산진구: [
+        { name: '스트럿 커피 (STRUT COFFEE)', dong: '전포동', address: '부산 부산진구 동성로39번길 28', parking: '주차불가 (인근 유료주차장)', restroom: '내부·남녀분리', slope: '평지', seatComfort: 4, tags: ['#식후깔끔', '#남녀분리화장실', '#편한의자'], goldenTime: '오전 11시 ~ 오후 2시 (채광 좋은 2층 우드 테이블)', bestSeatTip: '2층 안쪽 통창 앞 2인석은 대화 소음이 적고 채광이 좋습니다.', menus: [{ name: '필터 커피 (에티오피아)', price: 5500 }, { name: '플랫화이트', price: 5000 }, { name: '바스크 치즈케이크', price: 6500 }] },
+        { name: '유동커피 전포점', dong: '전포동', address: '부산 부산진구 서전로37번길 20', parking: '주차불가 (전포공영주차장 도보 4분)', restroom: '내부·남녀분리', slope: '평지', seatComfort: 4, tags: ['#식후깔끔', '#논커피충실', '#남녀분리화장실'], goldenTime: '오후 2시 ~ 5시 (서면 중심가 대비 쾌적한 좌석 회전)', bestSeatTip: '입구 우측 푹신한 소파석과 바 테이블 콘센트 좌석 추천.', menus: [{ name: '송산동 커피 (시그니처)', price: 5800 }, { name: '제주 청귤 에이드', price: 6000 }, { name: '티라미수 롤', price: 6500 }] },
+        { name: '덕미 아틀리에', dong: '전포동', address: '부산 부산진구 전포대로209번길 17-3', parking: '주차불가 (인근 민영주차장 이용)', restroom: '내부·남녀분리', slope: '평지', seatComfort: 3, tags: ['#디저트맛집', '#논커피충실', '#남녀분리화장실', '#야경·심야'], goldenTime: '오후 1시 오픈 직후 또는 저녁 7시 이후 무드 조명 시간', bestSeatTip: '구움과자 쇼케이스 옆 창가 자리는 디저트 사진 찍기 최적입니다.', menus: [{ name: '발로나 초코 테린느', price: 6800 }, { name: '얼그레이 밀크티', price: 6200 }, { name: '아메리카노', price: 4800 }] },
+        { name: '비포선셋 (BEFORE SUNSET)', dong: '전포동', address: '부산 부산진구 전포대로186번길 33', parking: '인근 공영주차장 (도보 3분)', restroom: '내부·공용', slope: '약간의오르막', seatComfort: 5, tags: ['#편한의자', '#야경·심야', '#디저트맛집'], goldenTime: '저녁 7시 ~ 밤 10시 (어두운 조도와 LP 사운드 집중 시간)', bestSeatTip: '안쪽 패브릭 소파 좌석은 등받이가 깊어 장시간 대화하기 좋습니다.', menus: [{ name: '아인슈페너 크림라떼', price: 6300 }, { name: '크로플 & 바닐라 젤라또', price: 8500 }, { name: '논알콜 히비스커스 뱅쇼', price: 6500 }] },
+        { name: '빈티지38 (VINTAGE 38)', dong: '전포동', address: '부산 부산진구 전포대로199번길 38', parking: '주차불가 (인근 유료주차장)', restroom: '내부·남녀분리', slope: '평지', seatComfort: 5, tags: ['#야경·심야', '#디저트맛집', '#편한의자', '#남녀분리화장실'], goldenTime: '밤 9시 이후 늦은 시간대 데이트 (24시간/심야 운영)', bestSeatTip: '3층 복층 다락방 스타일 좌석은 아늑한 커플 대화 명당입니다.', menus: [{ name: '타르트 플레이트', price: 7500 }, { name: '더치 크림 라떼', price: 6200 }, { name: '자몽 에이드', price: 6000 }] },
+        { name: '에프엠커피 (FM COFFEE)', dong: '전포동', address: '부산 부산진구 전포대로199번길 26', parking: '주차불가 (인근 공영주차장)', restroom: '내부·남녀분리', slope: '평지', seatComfort: 4, tags: ['#식후깔끔', '#남녀분리화장실'], goldenTime: '오후 1시 ~ 4시 스페셜티 투모로우 커피 타임', bestSeatTip: '창가 벤치석에서 전포 카페거리 활기를 보며 커피 즐기기 좋습니다.', menus: [{ name: '투모로우 오리지널', price: 5800 }, { name: '투모로우 모카', price: 6000 }, { name: '휘낭시에', price: 3500 }] },
+        { name: '포티드 (POTED)', dong: '전포동', address: '부산 부산진구 전포대로209번길 11-6', parking: '주차불가 (인근 유료주차장)', restroom: '내부·남녀분리', slope: '평지', seatComfort: 4, tags: ['#디저트맛집', '#논커피충실', '#남녀분리화장실'], goldenTime: '오후 12시 오픈 직후 쿠키 갓 구워 나올 때', bestSeatTip: '2층 엔틱 우드 테이블과 야외 테라스 포토존 추천.', menus: [{ name: '르뱅 초코칩 쿠키', price: 4800 }, { name: '버터스카치 라떼', price: 6300 }, { name: '밀크티', price: 6000 }] },
+        { name: '히떼 로스터리 (HITTE)', dong: '전포동', address: '부산 부산진구 동천로107번길 12-5', parking: '주차불가 (인근 주차장)', restroom: '내부·남녀분리', slope: '평지', seatComfort: 4, tags: ['#식후깔끔', '#편한의자', '#남녀분리화장실'], goldenTime: '오전 11시 ~ 오후 3시 햇살 들어오는 루프탑/2층 창가', bestSeatTip: '2층 중앙 우드 테이블은 좌석 간격이 넓어 쾌적합니다.', menus: [{ name: '히떼 블렌드 라떼', price: 5300 }, { name: '바나나 푸딩', price: 6000 }, { name: '드립 커피', price: 5800 }] }
+      ],
+      수영구: [
+        { name: '뚜벅스 광안점', dong: '광안동', address: '부산 수영구 광안해변로 239 7층', parking: '주차불가 (민락해변 공영주차장 도보 5분)', restroom: '내부·남녀분리', slope: '평지', seatComfort: 4, tags: ['#오션뷰', '#야경·심야', '#논커피충실', '#남녀분리화장실'], goldenTime: '토요일 밤 8시 / 10시 광안리 드론쇼 직전 착석 필수', bestSeatTip: '광안대교 정면 통창 바 테이블은 야경 및 드론쇼 직관 명당입니다.', menus: [{ name: '광안 블루 에이드', price: 6800 }, { name: '솔티드 카라멜 라떼', price: 6500 }, { name: '르뱅 쿠키 세트', price: 5500 }] },
+        { name: '차선책 (CHASUNCHAEK)', dong: '광안동', address: '부산 수영구 광안로49번길 22', parking: '주차불가 (광안리해변 공영주차장 도보 6분)', restroom: '내부·남녀분리', slope: '평지', seatComfort: 5, tags: ['#논커피충실', '#편한의자', '#식후깔끔', '#남녀분리화장실'], goldenTime: '오후 3시 ~ 5시 (해변 인파를 피해 조용히 차 마시는 시간)', bestSeatTip: '다다미 스타일 우드 좌석과 정원 뷰 창가 자리가 매우 아늑합니다.', menus: [{ name: '하동 햇녹차 블렌딩 티', price: 6500 }, { name: '흑임자 팥 양갱 플레이트', price: 5500 }, { name: '콜드브루 디카페인', price: 5500 }] },
+        { name: '연의양과 광안본점', dong: '남천동', address: '부산 수영구 남천바다로33번길 15', parking: '전용주차장 3대 (만차 시 인근 공영주차장)', restroom: '내부·남녀분리', slope: '평지', seatComfort: 4, tags: ['#디저트맛집', '#논커피충실', '#남녀분리화장실'], goldenTime: '오후 1시 ~ 3시 (모든 종류의 쁘띠 갸또 라인업 풀세팅 시간)', bestSeatTip: '2층 안쪽 2인 우드 테이블이 디저트 플레이팅 사진이 가장 잘 나옵니다.', menus: [{ name: '피스타치오 산딸기 무스', price: 8200 }, { name: '얼그레이 복숭아 케이크', price: 7800 }, { name: '아이스 아메리카노', price: 5000 }] },
+        { name: '랑데자뷰 광안점', dong: '민락동', address: '부산 수영구 광안해변로 125 3층', parking: '인근 민락 공영주차장 이용', restroom: '내부·남녀분리', slope: '평지', seatComfort: 5, tags: ['#오션뷰', '#야경·심야', '#편한의자', '#남녀분리화장실'], goldenTime: '오후 5시 ~ 8시 광안대교 일몰과 점등 순간', bestSeatTip: '광안대교 정면 통창 소파석에서 인생샷 촬영 추천.', menus: [{ name: '랑데자뷰 라떼', price: 7000 }, { name: '제주 한라봉 에이드', price: 7500 }, { name: '크루아상', price: 6500 }] },
+        { name: '오후의홍차', dong: '민락동', address: '부산 수영구 민락수변로 243 4층', parking: '건물 내 주차 지원', restroom: '내부·남녀분리', slope: '평지', seatComfort: 5, tags: ['#오션뷰', '#논커피충실', '#편한의자', '#남녀분리화장실'], goldenTime: '오후 3시 ~ 6시 수변공원과 광안대교 파노라마 뷰 타임', bestSeatTip: '창가 2인 패브릭 체어 좌석이 가장 전망이 좋습니다.', menus: [{ name: '로얄 밀크티 포트', price: 8000 }, { name: '스콘 & 클로티드 크림', price: 6500 }, { name: '아메리카노', price: 5500 }] },
+        { name: '블루보틀 부산 민락 카페', dong: '민락동', address: '부산 수영구 민락수변로 243 1층', parking: '건물 주차장 지원', restroom: '내부·남녀분리', slope: '평지', seatComfort: 4, tags: ['#오션뷰', '#식후깔끔', '#남녀분리화장실'], goldenTime: '오전 10시 ~ 오후 2시 수영강과 광안대교가 만나는 리버·오션뷰', bestSeatTip: '수변 산책로가 보이는 통창 앞 스탠드 좌석.', menus: [{ name: '놀라 플로트', price: 7500 }, { name: '뉴올리언스', price: 6300 }, { name: '리에주 와플', price: 6000 }] }
+      ],
+      해운대구: [
+        { name: '로우앤스윗 (RAW & SWEET)', dong: '우동(해리단길)', address: '부산 해운대구 우동1로38번가길 1', parking: '주차불가 (구 해운대역 공영주차장 도보 3분)', restroom: '내부·공용', slope: '평지', seatComfort: 3, tags: ['#식후깔끔', '#디저트맛집'], goldenTime: '오전 11시 ~ 오후 2시 (해리단길 브런치 무드)', bestSeatTip: '야외 테라스 벤치석에서 해리단길 골목 감성 스냅 촬영 추천.', menus: [{ name: '화이트 플랫라떼', price: 5500 }, { name: '레몬 파운드 케이크', price: 5000 }, { name: '핸드드립 온두라스', price: 6000 }] },
+        { name: '모루과자점 해운대점', dong: '우동(해리단길)', address: '부산 해운대구 우동1로20번길 27-13', parking: '주차불가 (해운대역 환승주차장 도보 4분)', restroom: '내부·남녀분리', slope: '평지', seatComfort: 4, tags: ['#디저트맛집', '#논커피충실', '#남녀분리화장실'], goldenTime: '오후 1시 ~ 4시 (파운드케이크 포장 및 조용한 티타임)', bestSeatTip: '우드 인테리어 창가 2인석 추천.', menus: [{ name: '말차 화이트초코 파운드', price: 4500 }, { name: '교토 우지 말차 라떼', price: 6200 }, { name: '호지차 밀크티', price: 6000 }] },
+        { name: '랑데자뷰 해운대점', dong: '중동(달맞이)', address: '부산 해운대구 달맞이길62번길 23', parking: '전용주차장 보유 (무료주차 지원)', restroom: '내부·남녀분리', slope: '약간의오르막', seatComfort: 5, tags: ['#오션뷰', '#편한의자', '#야경·심야', '#남녀분리화장실', '#논커피충실'], goldenTime: '오후 5시 ~ 7시 (해운대 해변과 엘시티 야경이 켜지는 골든타임)', bestSeatTip: '3층 통창 거울 포토존 옆 오션뷰 소파 좌석.', menus: [{ name: '랑데자뷰 시그니처 라떼', price: 7000 }, { name: '제주 한라봉 에이드', price: 7500 }, { name: '딸기 생크림 크루아상', price: 8000 }] },
+        { name: '수월경화', dong: '송정동', address: '부산 해운대구 송정중앙로6번길 188 4층', parking: '전용주차장 보유 (무료 주차 가능)', restroom: '내부·남녀분리', slope: '평지', seatComfort: 5, tags: ['#오션뷰', '#논커피충실', '#편한의자', '#남녀분리화장실'], goldenTime: '오후 3시 ~ 5시 해변열차가 지나가는 송정 바다 뷰 타임', bestSeatTip: '통창 앞 좌식 다실 테이블에서 해변열차 뷰 감상 추천.', menus: [{ name: '달보드레 상자 (다과세트)', price: 14000 }, { name: '송정 수제 식혜·차', price: 7000 }, { name: '콜드브루', price: 6500 }] },
+        { name: '코랄라니 (CORALANI)', dong: '송정동', address: '부산 해운대구 기장해안로 32', parking: '전용주차장 초대형 (무료 주차)', restroom: '내부·남녀분리', slope: '평지', seatComfort: 5, tags: ['#오션뷰', '#편한의자', '#디저트맛집', '#야경·심야'], goldenTime: '오후 4시 ~ 7시 야외 계단식 빈백 라운지 일몰 시간', bestSeatTip: '야외 바다 정면 테라스 빈백 소파 좌석.', menus: [{ name: '코랄라니 시그니처 라떼', price: 7500 }, { name: '크루아상 생크림 케이크', price: 8500 }, { name: '자몽 에이드', price: 7500 }] }
+      ],
+      영도구: [
+        { name: '피아크 (P.ARK)', dong: '동삼동', address: '부산 영도구 해양로195번길 180', parking: '전용주차장 초대형 (2시간 무료 지원)', restroom: '내부·남녀분리', slope: '평지', seatComfort: 5, tags: ['#오션뷰', '#편한의자', '#디저트맛집', '#남녀분리화장실', '#야경·심야'], goldenTime: '오후 4시 ~ 6시 (부산항대교 너머 붉은 노을과 초대형 선박 뷰)', bestSeatTip: '4층 계단식 오션뷰 스탠드 좌석 또는 야외 잔디 테라스.', menus: [{ name: '영도 갯벌 라떼', price: 7200 }, { name: '소금빵 & 앙버터 크로와상', price: 6500 }, { name: '자몽 허니 블랙티', price: 6800 }] },
+        { name: '모모스 로스터리 & 커피바 영도', dong: '봉래동', address: '부산 영도구 봉래나루로 160', parking: '전용주차장 보유 (1시간 30분 무료)', restroom: '내부·남녀분리', slope: '평지', seatComfort: 4, tags: ['#식후깔끔', '#남녀분리화장실', '#편한의자'], goldenTime: '오전 10시 ~ 오후 1시 (압도적 층고와 채광)', bestSeatTip: '로스팅 머신이 보이는 중앙 바 좌석에서 바리스타 브루잉 관람.', menus: [{ name: '에스쇼콜라 드립 커피', price: 6000 }, { name: '프루티 봉봉 라떼', price: 6300 }, { name: '카눌레 & 휘낭시에', price: 4500 }] },
+        { name: '에테르 (ETHER)', dong: '영선동(흰여울)', address: '부산 영도구 절영로 234', parking: '주차불가 (흰여울 공영주차장 도보 5분)', restroom: '내부·남녀분리', slope: '급경사', seatComfort: 3, tags: ['#오션뷰', '#논커피충실', '#남녀분리화장실'], goldenTime: '오후 4시 30분 ~ 6시 (흰여울문화마을 일몰 직전 윤슬 타임)', bestSeatTip: '루프탑 테라스 난간 좌석.', menus: [{ name: '선셋 오렌지 에이드', price: 7000 }, { name: '바닐라빈 크림 라떼', price: 6800 }, { name: '크림치즈 브라우니', price: 6500 }] },
+        { name: '신기산업', dong: '청학동', address: '부산 영도구 와치로51번길 2', parking: '전용주차장 보유 (무료 주차)', restroom: '내부·남녀분리', slope: '약간의오르막', seatComfort: 4, tags: ['#오션뷰', '#야경·심야', '#편한의자'], goldenTime: '오후 5시 ~ 밤 9시 부산항대교 야경 파노라마 타임', bestSeatTip: '루프탑 컨테이너 테라스 앞 부산항대교 정면 좌석.', menus: [{ name: '신기 라떼', price: 6500 }, { name: '자몽 에이드', price: 6500 }, { name: '치즈 케이크', price: 6500 }] }
+      ],
+      기장군: [
+        { name: '웨이브온 커피 (WAVEON)', dong: '장안읍(임랑)', address: '부산 기장군 장안읍 해맞이로 286', parking: '전용주차장 대형 (무료 주차 가능)', restroom: '내부·남녀분리', slope: '평지', seatComfort: 4, tags: ['#오션뷰', '#야경·심야', '#논커피충실', '#남녀분리화장실'], goldenTime: '평일 오후 3시~5시 또는 밤 8시 이후 야외 빈백존', bestSeatTip: '야외 소나무 숲 앞 바다 정면 빈백 좌석.', menus: [{ name: '월내 라떼 (시그니처)', price: 7500 }, { name: '기장 미역 소금빵', price: 5800 }, { name: '콜드브루 오션', price: 7000 }] },
+        { name: '메르데쿠르 (MER DE COUR)', dong: '일광읍', address: '부산 기장군 일광읍 일광로 326', parking: '전용주차장 40대 이상 (완전 무료)', restroom: '내부·남녀분리', slope: '평지', seatComfort: 5, tags: ['#오션뷰', '#편한의자', '#디저트맛집', '#남녀분리화장실', '#식후깔끔'], goldenTime: '오후 2시 ~ 5시 (일광 앞바다 파도 소리와 통창 개방감)', bestSeatTip: '본관 2층 중앙 파노라마 오션뷰 라운지 소파석.', menus: [{ name: '일광 시트러스 에이드', price: 7200 }, { name: '몽블랑 데니쉬 페이스트리', price: 7500 }, { name: '아메리카노', price: 6000 }] },
+        { name: '피크스퀘어 (PEAK SQUARE)', dong: '기장읍(연화리)', address: '부산 기장군 기장읍 기장해안로 864', parking: '전용주차장 대형 (무료)', restroom: '내부·남녀분리', slope: '평지', seatComfort: 5, tags: ['#오션뷰', '#편한의자', '#디저트맛집', '#남녀분리화장실'], goldenTime: '오후 3시 ~ 6시 루프탑 인피니티 오션뷰 촬영 타임', bestSeatTip: '3층 통창 코너석과 루프탑 하늘계단 포토존.', menus: [{ name: '피크 크림 라떼', price: 7500 }, { name: '딸기 크루아상', price: 8000 }, { name: '자몽 에이드', price: 7200 }] },
+        { name: '헤이든 (HAYDEN)', dong: '일광읍', address: '부산 기장군 일광읍 문오성길 22', parking: '전용주차장 대형 (무료)', restroom: '내부·남녀분리', slope: '평지', seatComfort: 5, tags: ['#오션뷰', '#편한의자', '#논커피충실', '#남녀분리화장실'], goldenTime: '오후 3시 ~ 5시 잔디 정원과 바다가 이어지는 산책 타임', bestSeatTip: '야외 잔디밭 앞 오션뷰 벤치 및 본관 2층 통창석.', menus: [{ name: '헤이든 아인슈페너', price: 7000 }, { name: '제주 말차 라떼', price: 7000 }, { name: '밤 파운드 케이크', price: 6500 }] }
+      ],
+      동래구: [
+        { name: '모모스커피 본점', dong: '온천동(온천천)', address: '부산 동래구 오시게로 20', parking: '전용주차장 보유 (1시간 무료)', restroom: '내부·남녀분리', slope: '평지', seatComfort: 4, tags: ['#식후깔끔', '#디저트맛집', '#남녀분리화장실'], goldenTime: '오전 10시 ~ 오후 1시 월드 바리스타 챔피언 스페셜티 타임', bestSeatTip: '정원 테라스가 보이는 1층 통창 좌석 추천.', menus: [{ name: '에스쇼콜라 아메리카노', price: 5300 }, { name: '프루티 봉봉 라떼', price: 5800 }, { name: '부산 쫀득이 휘낭시에', price: 3800 }] },
+        { name: '노티드 온천천점', dong: '안락동', address: '부산 동래구 온천천로 451', parking: '인근 공영주차장 이용', restroom: '내부·남녀분리', slope: '평지', seatComfort: 4, tags: ['#디저트맛집', '#논커피충실', '#남녀분리화장실'], goldenTime: '오후 1시 ~ 4시 온천천 산책 후 도넛 & 커피 타임', bestSeatTip: '2층 온천천 벚꽃길 뷰 창가 2인석.', menus: [{ name: '우유 생크림 도넛', price: 3900 }, { name: '얼그레이 도넛', price: 3900 }, { name: '아메리카노', price: 4500 }] }
+      ],
+      금정구: [
+        { name: '모모스커피 부산대역점', dong: '장전동(부산대)', address: '부산 금정구 금강로 271-5', parking: '인근 공영주차장 이용', restroom: '내부·남녀분리', slope: '평지', seatComfort: 4, tags: ['#식후깔끔', '#남녀분리화장실'], goldenTime: '오전 11시 ~ 오후 3시 조용한 스페셜티 커피 타임', bestSeatTip: '우드 바 테이블 좌석 추천.', menus: [{ name: '드립 커피', price: 5500 }, { name: '라떼', price: 5200 }, { name: '카눌레', price: 3800 }] },
+        { name: '카페 38.5 금정산성점', dong: '금성동(산성마을)', address: '부산 금정구 산성로 432', parking: '전용주차장 보유 (무료)', restroom: '내부·남녀분리', slope: '약간의오르막', seatComfort: 5, tags: ['#편한의자', '#논커피충실', '#디저트맛집'], goldenTime: '오후 3시 ~ 5시 금정산 숲속 힐링 드라이브 타임', bestSeatTip: '숲 뷰 통창 소파석 추천.', menus: [{ name: '산성 대추차', price: 7000 }, { name: '아메리카노', price: 5500 }, { name: '인절미 크로플', price: 8500 }] }
+      ],
+      남구: [
+        { name: '별침대 (STAR BED)', dong: '용호동(이기대)', address: '부산 남구 분포로 145 스퀘어동 2층', parking: 'W스퀘어 대형 주차장 (무료 지원)', restroom: '내부·남녀분리', slope: '평지', seatComfort: 5, tags: ['#오션뷰', '#편한의자', '#야경·심야', '#남녀분리화장실'], goldenTime: '오후 5시 ~ 밤 9시 광안대교와 마린시티 야경을 누워서 감상', bestSeatTip: '광안대교 정면 프라이빗 침대형 좌석.', menus: [{ name: '오션 크림 라떼', price: 7500 }, { name: '베리 에이드', price: 7500 }, { name: '브라우니 아이스크림', price: 8000 }] },
+        { name: '아더스 (OTHERS)', dong: '대연동(경성대)', address: '부산 남구 용소로13번길 36-1', parking: '주차불가 (인근 유료주차장)', restroom: '내부·남녀분리', slope: '평지', seatComfort: 4, tags: ['#디저트맛집', '#식후깔끔', '#남녀분리화장실'], goldenTime: '오후 2시 ~ 5시 경성대·부경대 감성 골목 데이트', bestSeatTip: '2층 통창 앞 원목 2인 테이블.', menus: [{ name: '아인슈페너', price: 5800 }, { name: '바스크 치즈케이크', price: 6500 }, { name: '아메리카노', price: 4800 }] }
+      ],
+      중구: [
+        { name: '바우노바 백산점', dong: '중앙동', address: '부산 중구 대청로126번길 12', parking: '주차불가 (용두산 공영주차장 도보 3분)', restroom: '내부·남녀분리', slope: '평지', seatComfort: 4, tags: ['#식후깔끔', '#남녀분리화장실', '#디저트맛집'], goldenTime: '오후 1시 ~ 4시 에스프레소 바 감성과 스페셜티 타임', bestSeatTip: '엔틱한 무드의 2층 창가 테이블 추천.', menus: [{ name: '에스프레소 콘파냐', price: 4500 }, { name: '필터 커피', price: 5800 }, { name: '티라미수', price: 6500 }] },
+        { name: '루프앤드 남포점', dong: '광복동', address: '부산 중구 광복로49번길 26', parking: '주차불가 (인근 유료주차장)', restroom: '내부·남녀분리', slope: '평지', seatComfort: 5, tags: ['#디저트맛집', '#편한의자', '#야경·심야'], goldenTime: '오후 3시 ~ 7시 남포동 쇼핑 후 달콤한 초콜릿 음료 타임', bestSeatTip: '3층 라운지 소파석 추천.', menus: [{ name: '시그니처 초코 라떼', price: 6500 }, { name: '크루아상 생크림', price: 6000 }, { name: '아메리카노', price: 5000 }] }
+      ],
+      동구: [
+        { name: '초량 1941', dong: '초량동', address: '부산 동구 망양로 533-5', parking: '인근 공영주차장 이용', restroom: '내부·남녀분리', slope: '약간의오르막', seatComfort: 4, tags: ['#논커피충실', '#디저트맛집', '#남녀분리화장실'], goldenTime: '오후 2시 ~ 5시 적산가옥 다다미방에 햇살이 깊게 들어올 때', bestSeatTip: '일본식 정원이 보이는 다다미 툇마루 좌석.', menus: [{ name: '초량 우유 (말차/홍차/생강)', price: 6500 }, { name: '수제 양갱 & 다과', price: 5500 }, { name: '드립 커피', price: 6000 }] },
+        { name: '브라운핸즈 백제', dong: '초량동', address: '부산 동구 중앙대로209번길 16', parking: '주차불가 (부산역 공영주차장 도보 3분)', restroom: '내부·남녀분리', slope: '평지', seatComfort: 5, tags: ['#편한의자', '#야경·심야', '#식후깔끔', '#남녀분리화장실'], goldenTime: '오후 4시 ~ 8시 근대문화유산 백제병원의 웅장한 분위기', bestSeatTip: '붉은 벽돌 아치 창문 앞 빈티지 가죽 소파석.', menus: [{ name: '플랫화이트', price: 5800 }, { name: '아인슈페너', price: 6300 }, { name: '치즈 케이크', price: 6500 }] }
+      ],
+      사하구: [
+        { name: '뱅가 (BANGA)', dong: '다대동(다대포)', address: '부산 사하구 다대낙조2길 101', parking: '전용주차장 보유 (무료)', restroom: '내부·남녀분리', slope: '평지', seatComfort: 5, tags: ['#오션뷰', '#편한의자', '#디저트맛집', '#남녀분리화장실'], goldenTime: '오후 5시 ~ 7시 다대포 황금빛 일몰 직관 골든타임', bestSeatTip: '다대포 해변 정면 통창 라운지 좌석.', menus: [{ name: '다대포 선셋 에이드', price: 7000 }, { name: '크루아상 플레이트', price: 7500 }, { name: '아메리카노', price: 5800 }] },
+        { name: '스테이 위드 커피', dong: '다대동(다대포)', address: '부산 사하구 다대낙조2길 95', parking: '전용주차장 보유', restroom: '내부·남녀분리', slope: '평지', seatComfort: 4, tags: ['#오션뷰', '#식후깔끔', '#남녀분리화장실'], goldenTime: '오후 4시 ~ 6시 다대포 생태길 산책 후 노을 타임', bestSeatTip: '3층 루프탑 오션뷰 테라스 추천.', menus: [{ name: '바닐라빈 라떼', price: 6200 }, { name: '자몽 에이드', price: 6500 }, { name: '치즈 케이크', price: 6500 }] }
+      ],
+      강서구: [
+        { name: '포레스트 3002 (FOREST 3002)', dong: '명지동(명지국제신도시)', address: '부산 강서구 낙동남로682번길 266', parking: '전용주차장 대형 (무료)', restroom: '내부·남녀분리', slope: '평지', seatComfort: 5, tags: ['#편한의자', '#디저트맛집', '#남녀분리화장실', '#논커피충실'], goldenTime: '오후 2시 ~ 5시 식물원 같은 초대형 유리온실 채광 타임', bestSeatTip: '야외 정원 테라스 및 온실 중앙 분수대 옆 좌석.', menus: [{ name: '포레스트 말차 라떼', price: 7000 }, { name: '수제 몽블랑 빵', price: 7500 }, { name: '아메리카노', price: 6000 }] },
+        { name: '몬트빈 가덕도점', dong: '가덕도동', address: '부산 강서구 가덕해안로 1169', parking: '전용주차장 대형 (무료)', restroom: '내부·남녀분리', slope: '평지', seatComfort: 5, tags: ['#오션뷰', '#편한의자', '#디저트맛집', '#남녀분리화장실'], goldenTime: '오후 2시 ~ 5시 가덕도 바다 정면 테라스 드라이브 코스', bestSeatTip: '2층 파노라마 통창 오션뷰 소파석.', menus: [{ name: '가덕 유자 에이드', price: 7200 }, { name: '소금빵 세트', price: 6000 }, { name: '아메리카노', price: 6000 }] }
+      ],
+      북구: [
+        { name: '엘리브 (ELIVE)', dong: '금곡동', address: '부산 북구 효열로 256', parking: '전용주차장 대형 (무료)', restroom: '내부·남녀분리', slope: '평지', seatComfort: 5, tags: ['#오션뷰', '#편한의자', '#디저트맛집', '#남녀분리화장실'], goldenTime: '오후 4시 ~ 6시 낙동강 리버뷰 일몰 파노라마 타임', bestSeatTip: '낙동강이 한눈에 내려다보이는 3층 통창 소파석.', menus: [{ name: '리버뷰 크림 라떼', price: 6800 }, { name: '크루아상', price: 5500 }, { name: '자몽 에이드', price: 6500 }] },
+        { name: '옐로우바나나 화명점', dong: '화명동', address: '부산 북구 학사로17번길 22', parking: '인근 공영주차장 이용', restroom: '내부·남녀분리', slope: '평지', seatComfort: 5, tags: ['#디저트맛집', '#편한의자', '#남녀분리화장실'], goldenTime: '오후 2시 ~ 5시 수제 케이크와 여유로운 오후 티타임', bestSeatTip: '채광 좋은 2층 우드 테이블 추천.', menus: [{ name: '바나나 푸딩 케이크', price: 6800 }, { name: '바닐라 라떼', price: 5500 }, { name: '아메리카노', price: 4800 }] }
+      ],
+      연제구: [
+        { name: '카페 인더숲 연산', dong: '연산동', address: '부산 연제구 과정로 278', parking: '인근 공영주차장 이용', restroom: '내부·남녀분리', slope: '평지', seatComfort: 5, tags: ['#편한의자', '#식후깔끔', '#남녀분리화장실'], goldenTime: '오후 2시 ~ 6시 온천천 산책 후 조용한 휴식 타임', bestSeatTip: '식물 인테리어 옆 2인 안락의자 좌석.', menus: [{ name: '플랫화이트', price: 5200 }, { name: '치즈 케이크', price: 6200 }, { name: '패션후르츠 티', price: 5800 }] }
+      ],
+      사상구: [
+        { name: '오르디 (ORDI)', dong: '엄궁동', address: '부산 사상구 대동로 107', parking: '전용주차장 초대형 (무료 주차)', restroom: '내부·남녀분리', slope: '평지', seatComfort: 5, tags: ['#편한의자', '#디저트맛집', '#남녀분리화장실', '#야경·심야'], goldenTime: '오후 3시 ~ 7시 폭포 정원과 대형 베이커리 라운지 타임', bestSeatTip: '야외 인공폭포가 보이는 2층 통창 테이블.', menus: [{ name: '오르디 시그니처 라떼', price: 6800 }, { name: '수제 데니쉬 페이스트리', price: 7000 }, { name: '아메리카노', price: 5800 }] }
+      ],
+      서구: [
+        { name: 'TCC (THE COFFEE CLUB) 송도본점', dong: '암남동(송도)', address: '부산 서구 송도해변로 157', parking: '전용주차장 보유 (무료 지원)', restroom: '내부·남녀분리', slope: '평지', seatComfort: 5, tags: ['#오션뷰', '#야경·심야', '#편한의자', '#남녀분리화장실'], goldenTime: '오후 5시 ~ 밤 9시 송도 해상케이블카와 남항대교 야경 타임', bestSeatTip: '4층 루프탑 및 3층 오션뷰 통창 소파석.', menus: [{ name: '송도 블루 에이드', price: 7000 }, { name: '바닐라빈 라떼', price: 6500 }, { name: '티라미수 케이크', price: 7000 }] }
+      ]
+    };
+
+    function buildDatabase() {
+      const list = [];
+      let id = 1;
+      BUSAN_DISTRICTS.filter((d) => d !== '전체').forEach((district) => {
+        const meta = DISTRICT_META[district];
+        (REAL_BUSAN_CAFES[district] || []).forEach((item, idx) => {
+          list.push({
+            id: id++,
+            name: item.name,
+            district,
+            area: item.dong,
+            address: item.address,
+            lat: Number((meta.lat + (idx % 5 - 2) * 0.0025).toFixed(4)),
+            lng: Number((meta.lng + ((idx % 4) - 1.5) * 0.0025).toFixed(4)),
+            crowdStatus: idx % 3 === 0 ? '여유' : idx % 3 === 1 ? '보통' : '만석',
+            parking: item.parking,
+            restroom: item.restroom,
+            slope: item.slope,
+            seatComfort: item.seatComfort,
+            tags: item.tags,
+            goldenTime: item.goldenTime,
+            bestSeatTip: item.bestSeatTip,
+            menus: item.menus,
+            nextCourses: meta.nextSpots
+          });
+        });
+      });
+      return list;
+    }
+
+    const ALL_CAFES = buildDatabase();
+    const SITUATION_TAGS = ['#식후깔끔', '#디저트맛집', '#논커피충실', '#편한의자', '#남녀분리화장실', '#오션뷰', '#야경·심야'];
+
+    function App() {
+      const [activeTab, setActiveTab] = useState('explore');
+      const [cafes, setCafes] = useState(ALL_CAFES);
+      const [selectedDistrict, setSelectedDistrict] = useState('전체');
+      const [searchQuery, setSearchQuery] = useState('');
+      const [transportMode, setTransportMode] = useState('all');
+      const [selectedTags, setSelectedTags] = useState([]);
+      const [detailCafe, setDetailCafe] = useState(null);
+      const [selectedMenuIndices, setSelectedMenuIndices] = useState([0, 1]);
+      const [selectedNextCourseIdx, setSelectedNextCourseIdx] = useState(0);
+
+      // 커플 30초 합의 룸
+      const [matchStep, setMatchStep] = useState('setup');
+      const [matchDistrict, setMatchDistrict] = useState('부산진구');
+      const [candidates, setCandidates] = useState([]);
+      const [cardIdx, setCardIdx] = useState(0);
+      const [likesA, setLikesA] = useState([]);
+      const [likesB, setLikesB] = useState([]);
+
+      // 확정 코스 & 방문 기록
+      const [savedCourse, setSavedCourse] = useState(null);
+      const [visited, setVisited] = useState({});
+      const [toast, setToast] = useState('');
+
+      const notify = (msg) => {
+        setToast(msg);
+        setTimeout(() => setToast(''), 2500);
+      };
+
+      const filteredCafes = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        return cafes.filter((c) => {
+          if (selectedDistrict !== '전체' && c.district !== selectedDistrict) return false;
+          if (transportMode === 'walk' && c.slope === '급경사') return false;
+          if (transportMode === 'car' && c.parking.startsWith('주차불가')) return false;
+          if (selectedTags.length > 0 && !selectedTags.every((t) => c.tags.includes(t))) return false;
+          if (q && ![c.name, c.district, c.area, c.address].some((v) => v.toLowerCase().includes(q))) return false;
+          return true;
+        });
+      }, [cafes, selectedDistrict, searchQuery, transportMode, selectedTags]);
+
+      const startMatch = () => {
+        const pool = matchDistrict === '전체' ? cafes : cafes.filter((c) => c.district === matchDistrict);
+        const picked = [...pool].sort(() => Math.random() - 0.5).slice(0, 6);
+        setCandidates(picked);
+        setLikesA([]);
+        setLikesB([]);
+        setCardIdx(0);
+        setMatchStep('partnerA');
+      };
+
+      const swipe = (liked) => {
+        const cur = candidates[cardIdx];
+        if (!cur) return;
+        if (matchStep === 'partnerA') {
+          if (liked) setLikesA((p) => [...p, cur.id]);
+          if (cardIdx + 1 < candidates.length) setCardIdx((i) => i + 1);
+          else setMatchStep('handoff');
+        } else if (matchStep === 'partnerB') {
+          if (liked) setLikesB((p) => [...p, cur.id]);
+          if (cardIdx + 1 < candidates.length) setCardIdx((i) => i + 1);
+          else setMatchStep('result');
+        }
+      };
+
+      const matchedCafes = useMemo(() => {
+        if (matchStep !== 'result') return [];
+        const both = likesA.filter((id) => likesB.includes(id));
+        const exact = candidates.filter((c) => both.includes(c.id));
+        return exact.length > 0 ? exact : candidates.slice(0, 1);
+      }, [matchStep, likesA, likesB, candidates]);
+
+      const menuTotal = useMemo(() => {
+        if (!detailCafe) return 0;
+        return selectedMenuIndices.reduce((s, i) => s + (detailCafe.menus[i]?.price || 0), 0);
+      }, [detailCafe, selectedMenuIndices]);
+
+      const getCrowdBadge = (st) => {
+        if (st === '여유') return 'bg-[#E9EFE0] text-[#3F5229] border-[#C5D3B0]';
+        if (st === '보통') return 'bg-[#F5EFE0] text-[#7A5E26] border-[#E3D5B3]';
+        return 'bg-[#F7E7E4] text-[#8F3A2E] border-[#E3C1BA]';
+      };
+
+      return (
+        <div className="max-w-md mx-auto min-h-screen bg-[#F6F3EB] text-[#242B1C] shadow-2xl relative pb-24">
+          {toast && (
+            <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-[#242B1C] text-[#FAF8F2] text-xs font-bold px-4 py-2.5 rounded-full shadow-xl">
+              ✓ {toast}
+            </div>
+          )}
+
+          <header className="sticky top-0 z-30 bg-[#F6F3EB]/95 backdrop-blur-md border-b border-[#E3DEC9] px-5 py-4 flex items-center justify-between">
+            <div>
+              <div className="flex items-baseline gap-2">
+                <span className="font-serif text-[21px] font-bold tracking-tight">Busan Soul</span>
+                <span className="text-[9px] font-bold tracking-[0.2em] uppercase text-[#566B3B]">CURATED CAFÉ</span>
+              </div>
+              <p className="text-[11px] text-[#6E7761] mt-0.5">부산 16개 구·군 실존 데이트 카페 큐레이션</p>
+            </div>
+          </header>
+
+          {activeTab === 'explore' && (
+            <main className="p-4 space-y-4">
+              <section className="rounded-[26px] bg-gradient-to-br from-[#EFECE1] via-[#E5E6D5] to-[#D4DCB9] border border-[#D6D3BD] p-5">
+                <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#566B3B]">BUSAN SANCTUARY GUIDE</p>
+                <h1 className="font-serif text-[24px] leading-[1.2] mt-1">
+                  Where every date<br /><span className="italic font-semibold text-[#566B3B]">finds its calm space.</span>
+                </h1>
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="카페명, 동네(전포·광안·송정·기장) 검색..."
+                  className="w-full mt-3.5 px-4 py-2.5 bg-[#FAF8F2] border border-[#CFCBB4] rounded-full text-xs focus:outline-none focus:border-[#566B3B]"
+                />
+              </section>
+
+              <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+                {BUSAN_DISTRICTS.map((d) => (
+                  <button
+                    key={d}
+                    onClick={() => setSelectedDistrict(d)}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap ${
+                      selectedDistrict === d ? 'bg-[#566B3B] text-[#FAF8F2]' : 'bg-[#FAF8F2] text-[#5B6450] border border-[#DDD7C3]'
+                    }`}
+                  >
+                    {d}
+                  </button>
+                ))}
+              </div>
+
+              <div className="bg-[#FAF8F2] p-3.5 rounded-[24px] border border-[#E0DAC6] space-y-3">
+                <div className="grid grid-cols-3 gap-1 bg-[#EFECE1] p-1 rounded-full text-[11px] font-semibold">
+                  <button onClick={() => setTransportMode('all')} className={`py-1.5 rounded-full ${transportMode === 'all' ? 'bg-[#FAF8F2] text-[#242B1C]' : 'text-[#6E7761]'}`}>전체 수단</button>
+                  <button onClick={() => setTransportMode('walk')} className={`py-1.5 rounded-full ${transportMode === 'walk' ? 'bg-[#566B3B] text-[#FAF8F2]' : 'text-[#5B6450]'}`}>뚜벅이(평지)</button>
+                  <button onClick={() => setTransportMode('car')} className={`py-1.5 rounded-full ${transportMode === 'car' ? 'bg-[#566B3B] text-[#FAF8F2]' : 'text-[#5B6450]'}`}>자차(주차)</button>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {SITUATION_TAGS.map((tag) => {
+                    const active = selectedTags.includes(tag);
+                    return (
+                      <button
+                        key={tag}
+                        onClick={() => setSelectedTags((p) => (p.includes(tag) ? p.filter((t) => t !== tag) : [...p, tag]))}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-medium border ${
+                          active ? 'bg-[#566B3B] text-[#FAF8F2] border-[#566B3B]' : 'bg-[#F6F3EB] text-[#5B6450] border-[#DDD7C3]'
+                        }`}
+                      >
+                        {tag}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-3.5">
+                {filteredCafes.map((cafe) => (
+                  <div
+                    key={cafe.id}
+                    onClick={() => { setDetailCafe(cafe); setSelectedMenuIndices([0, 1]); setSelectedNextCourseIdx(0); }}
+                    className="bg-[#FAF8F2] rounded-[24px] overflow-hidden border border-[#E0DAC6] shadow-2xs cursor-pointer hover:border-[#566B3B] transition"
+                  >
+                    <div className="bg-gradient-to-r from-[#242B1C] via-[#343F28] to-[#495936] p-4 text-[#FAF8F2]">
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <span className="text-[10px] font-bold bg-white/15 px-2.5 py-0.5 rounded-full">
+                          {cafe.district} · {cafe.area}
+                        </span>
+                        <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${getCrowdBadge(cafe.crowdStatus)}`}>
+                          좌석 {cafe.crowdStatus}
+                        </span>
+                      </div>
+                      <h3 className="font-serif text-[17px] font-bold">{cafe.name}</h3>
+                      <p className="text-[11px] text-[#C8D0B9] mt-0.5">{cafe.address}</p>
+                      <div onClick={(e) => e.stopPropagation()} className="mt-3 pt-2.5 border-t border-white/15 flex items-center justify-between">
+                        <span className="text-[10px] text-[#C4CFA8]">실제 매장·후기 사진 확인</span>
+                        <div className="flex gap-1.5">
+                          <a href={`https://search.naver.com/search.naver?where=view&query=${encodeURIComponent(`부산 ${cafe.area} ${cafe.name.replace(/\(.*\)/, '')}`)}`} target="_blank" rel="noreferrer" className="px-2.5 py-0.5 bg-[#6E864E] text-[#FAF8F2] text-[10px] font-extrabold rounded-full">N 블로그실사 ↗</a>
+                          <a href={`https://map.kakao.com/link/search/${encodeURIComponent(`부산 ${cafe.name.replace(/\(.*\)/, '')}`)}`} target="_blank" rel="noreferrer" className="px-2.5 py-0.5 bg-[#DCE5CB] text-[#242B1C] text-[10px] font-extrabold rounded-full">K 매장사진 ↗</a>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="p-4 space-y-2.5">
+                      <div className="grid grid-cols-2 gap-1.5 bg-[#F2EFE6] p-2.5 rounded-2xl text-[11px] text-[#3A432F]">
+                        <div className="truncate">🚗 {cafe.parking}</div>
+                        <div className="truncate">🚻 {cafe.restroom}</div>
+                        <div>🚶 접근성: {cafe.slope}</div>
+                        <div>☕ 좌석 {'★'.repeat(cafe.seatComfort)}</div>
+                      </div>
+                      <div className="flex flex-wrap gap-1">
+                        {cafe.tags.map((t) => (
+                          <span key={t} className="text-[10px] text-[#5B6450] bg-[#EFECE1] px-2.5 py-0.5 rounded-full">{t}</span>
+                        ))}
+                      </div>
+                      <div onClick={(e) => e.stopPropagation()} className="pt-2 border-t border-[#EAE4D3] flex items-center justify-between">
+                        <span className="text-[10px] text-[#7D8670]">실시간 좌석 제보:</span>
+                        <div className="flex gap-1">
+                          {['여유', '보통', '만석'].map((st) => (
+                            <button
+                              key={st}
+                              onClick={() => {
+                                setCafes((prev) => prev.map((item) => (item.id === cafe.id ? { ...item, crowdStatus: st } : item)));
+                                notify(`'${st}' 상태로 반영되었습니다.`);
+                              }}
+                              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                                cafe.crowdStatus === st ? 'bg-[#242B1C] text-[#FAF8F2] border-[#242B1C]' : 'bg-[#FAF8F2] text-[#6E7761] border-[#DDD7C3]'
+                              }`}
+                            >
+                              {st}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </main>
+          )}
+
+          {activeTab === 'match' && (
+            <main className="p-4">
+              {matchStep === 'setup' && (
+                <div className="bg-[#FAF8F2] rounded-[28px] p-6 border border-[#E0DAC6] text-center space-y-4">
+                  <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#566B3B]">COUPLES HARMONY</p>
+                  <h2 className="font-serif text-xl">커플 <span className="italic font-semibold text-[#566B3B]">30초 취향 합의</span> 룸</h2>
+                  <p className="text-xs text-[#6E7761]">데이트할 부산 구·군을 고르면 후보 6곳을 O/X로 골라 1순위를 매칭합니다.</p>
+                  <div className="grid grid-cols-3 gap-1.5 max-h-48 overflow-y-auto">
+                    {BUSAN_DISTRICTS.map((d) => (
+                      <button key={d} onClick={() => setMatchDistrict(d)} className={`py-2 rounded-full text-xs font-semibold border ${matchDistrict === d ? 'bg-[#566B3B] text-[#FAF8F2] border-[#566B3B]' : 'bg-[#F6F3EB] text-[#5B6450] border-[#DDD7C3]'}`}>
+                        {d}
+                      </button>
+                    ))}
+                  </div>
+                  <button onClick={startMatch} className="w-full py-3.5 bg-[#242B1C] text-[#FAF8F2] font-bold text-sm rounded-full">
+                    {matchDistrict} 매칭 시작하기
+                  </button>
+                </div>
+              )}
+
+              {(matchStep === 'partnerA' || matchStep === 'partnerB') && candidates[cardIdx] && (
+                <div className="space-y-4">
+                  <div className="bg-[#FAF8F2] p-3.5 rounded-2xl border border-[#E0DAC6] flex justify-between items-center text-xs font-bold">
+                    <span className="text-[#566B3B]">{matchStep === 'partnerA' ? 'STEP 1 · Partner A' : 'STEP 2 · Partner B'}</span>
+                    <span>{cardIdx + 1} / {candidates.length}</span>
+                  </div>
+                  <div className="bg-[#FAF8F2] rounded-[26px] overflow-hidden border-2 border-[#D4DCB9] shadow-lg">
+                    <div className="bg-gradient-to-br from-[#242B1C] to-[#566B3B] p-5 text-[#FAF8F2]">
+                      <span className="text-xs bg-white/15 px-3 py-1 rounded-full">{candidates[cardIdx].district} · {candidates[cardIdx].area}</span>
+                      <h3 className="font-serif text-xl font-bold mt-2">{candidates[cardIdx].name}</h3>
+                      <p className="text-xs text-[#C8D0B9] mt-1">{candidates[cardIdx].address}</p>
+                    </div>
+                    <div className="p-5 space-y-2.5 text-xs">
+                      <p className="bg-[#F2EFE2] p-3 rounded-xl">✨ <strong>골든타임:</strong> {candidates[cardIdx].goldenTime}</p>
+                      <p>🚗 <strong>주차:</strong> {candidates[cardIdx].parking}</p>
+                      <p>🚻 <strong>화장실:</strong> {candidates[cardIdx].restroom}</p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <button onClick={() => swipe(false)} className="py-4 bg-[#FAF8F2] border-2 border-[#D8D0B8] rounded-full font-bold text-sm">✕ 패스</button>
+                    <button onClick={() => swipe(true)} className="py-4 bg-[#566B3B] text-[#FAF8F2] rounded-full font-bold text-sm">♥ 가고싶어요</button>
+                  </div>
+                </div>
+              )}
+
+              {matchStep === 'handoff' && (
+                <div className="bg-[#FAF8F2] rounded-[28px] p-6 border border-[#E0DAC6] text-center space-y-4">
+                  <h3 className="font-serif text-xl font-bold">Partner A 선택 완료!</h3>
+                  <p className="text-xs text-[#6E7761]">이제 상대방(Partner B)에게 폰을 넘겨주세요.</p>
+                  <button onClick={() => { setCardIdx(0); setMatchStep('partnerB'); }} className="w-full py-3.5 bg-[#566B3B] text-[#FAF8F2] font-bold text-sm rounded-full">
+                    Partner B 선택 시작
+                  </button>
+                </div>
+              )}
+
+              {matchStep === 'result' && (
+                <div className="space-y-4">
+                  <div className="bg-[#242B1C] text-[#FAF8F2] rounded-[26px] p-5 text-center">
+                    <h2 className="font-serif text-lg">오늘 두 사람의 합의 1순위 카페</h2>
+                  </div>
+                  {matchedCafes.map((c) => (
+                    <div key={c.id} onClick={() => { setDetailCafe(c); }} className="bg-[#FAF8F2] p-4 rounded-2xl border-2 border-[#566B3B] cursor-pointer space-y-1">
+                      <span className="text-xs font-bold text-[#566B3B]">♥ 매칭 성공 · {c.district} {c.area}</span>
+                      <h3 className="font-serif text-base font-bold">{c.name}</h3>
+                      <p className="text-xs text-[#6E7761]">{c.goldenTime}</p>
+                    </div>
+                  ))}
+                  <button onClick={() => setMatchStep('setup')} className="w-full py-3 bg-[#FAF8F2] border border-[#D8D0B8] rounded-full text-xs font-bold">다시 매칭하기</button>
+                </div>
+              )}
+            </main>
+          )}
+
+          {activeTab === 'course' && (
+            <main className="p-4">
+              {!savedCourse ? (
+                <div className="bg-[#FAF8F2] rounded-[28px] p-8 text-center border border-[#E0DAC6] space-y-3">
+                  <h3 className="font-serif text-lg font-semibold">확정된 데이트 코스가 없습니다</h3>
+                  <p className="text-xs text-[#6E7761]">카페를 선택하고 '코스확정'을 눌러 1/N 정산 티켓을 만들어보세요.</p>
+                  <button onClick={() => setActiveTab('explore')} className="px-5 py-2.5 bg-[#566B3B] text-[#FAF8F2] text-xs font-bold rounded-full">카페 둘러보기</button>
+                </div>
+              ) : (
+                <div className="bg-[#FAF8F2] rounded-[28px] p-5 border border-[#E0DAC6] space-y-4">
+                  <span className="text-[10px] font-bold bg-[#566B3B] text-[#FAF8F2] px-2.5 py-0.5 rounded-full">DATE TICKET</span>
+                  <h2 className="font-serif text-lg font-bold">{savedCourse.cafe.name}</h2>
+                  <p className="text-xs text-[#6E7761]">{savedCourse.cafe.address}</p>
+                  <div className="bg-[#F2EFE6] p-3 rounded-xl text-xs space-y-1">
+                    <p>☕ 카페 합계: {savedCourse.cafeCost.toLocaleString()}원</p>
+                    <p>🚶 다음 코스: {savedCourse.nextCourse?.name} (도보 {savedCourse.nextCourse?.walkMin}분)</p>
+                  </div>
+                  <div className="bg-[#242B1C] text-[#FAF8F2] p-4 rounded-2xl flex justify-between items-center text-xs">
+                    <span>총 {savedCourse.totalCost.toLocaleString()}원</span>
+                    <strong className="text-[#C4CFA8] text-sm">1인당 {Math.round(savedCourse.totalCost / 2).toLocaleString()}원</strong>
+                  </div>
+                  <a href={`https://map.kakao.com/link/to/${encodeURIComponent(savedCourse.cafe.name)},${savedCourse.cafe.lat},${savedCourse.cafe.lng}`} target="_blank" rel="noreferrer" className="block w-full py-3 bg-[#C4CFA8] text-[#242B1C] text-center font-extrabold text-xs rounded-full">
+                    카카오맵 길찾기 바로가기
+                  </a>
+                </div>
+              )}
+            </main>
+          )}
+
+          {activeTab === 'archive' && (
+            <main className="p-4 space-y-3">
+              <div className="bg-[#242B1C] text-[#FAF8F2] p-4 rounded-2xl flex justify-between items-center">
+                <span className="font-serif text-base">다녀온 곳 아카이브</span>
+                <strong className="text-[#C4CFA8]">{Object.keys(visited).length}곳</strong>
+              </div>
+              {Object.keys(visited).length === 0 ? (
+                <div className="bg-[#FAF8F2] p-8 rounded-2xl text-center text-xs text-[#6E7761] border border-[#E0DAC6]">
+                  카페 상세창에서 방문 체크를 눌러 기록해 보세요.
+                </div>
+              ) : (
+                Object.keys(visited).map((idStr) => {
+                  const c = cafes.find((item) => item.id === Number(idStr));
+                  if (!c) return null;
+                  return (
+                    <div key={idStr} className="bg-[#FAF8F2] p-4 rounded-2xl border border-[#E0DAC6]">
+                      <span className="text-[10px] font-bold text-[#566B3B]">{c.district} · {c.area}</span>
+                      <h4 className="font-serif text-sm font-bold">{c.name}</h4>
+                    </div>
+                  );
+                })
+              )}
+            </main>
+          )}
+
+          {detailCafe && (
+            <div className="fixed inset-0 z-50 bg-[#242B1C]/65 flex items-end justify-center">
+              <div className="bg-[#F6F3EB] w-full max-w-md max-h-[90vh] overflow-y-auto rounded-t-[30px] border-t border-[#D8D0B8]">
+                <div className="bg-gradient-to-br from-[#242B1C] to-[#566B3B] p-5 text-[#FAF8F2] relative">
+                  <button onClick={() => setDetailCafe(null)} className="absolute top-4 right-4 px-2.5 py-1 bg-white/15 rounded-full text-xs">닫기 ✕</button>
+                  <span className="text-[11px] bg-white/20 px-2.5 py-0.5 rounded-full">{detailCafe.district} · {detailCafe.area}</span>
+                  <h2 className="font-serif text-xl font-bold mt-2">{detailCafe.name}</h2>
+                  <p className="text-xs text-[#C8D0B9] mt-0.5">{detailCafe.address}</p>
+                </div>
+                <div className="p-5 space-y-4 text-xs">
+                  <div className="bg-[#EFECE1] p-3.5 rounded-2xl space-y-1">
+                    <p className="font-extrabold text-[#3F5229]">✨ 방문 골든타임 & 명당 팁</p>
+                    <p>{detailCafe.goldenTime}</p>
+                    <p className="bg-[#FAF8F2] p-2 rounded-xl mt-1">💡 {detailCafe.bestSeatTip}</p>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <p className="font-extrabold">메뉴 선택 & 1/N 정산</p>
+                    {detailCafe.menus.map((m, idx) => (
+                      <label key={m.name} className="flex items-center justify-between p-2.5 rounded-xl bg-[#FAF8F2] border border-[#E0DAC6]">
+                        <span className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={selectedMenuIndices.includes(idx)}
+                            onChange={() => setSelectedMenuIndices((p) => (p.includes(idx) ? p.filter((i) => i !== idx) : [...p, idx]))}
+                            className="accent-[#566B3B]"
+                          />
+                          {m.name}
+                        </span>
+                        <strong>{m.price.toLocaleString()}원</strong>
+                      </label>
+                    ))}
+                    <div className="bg-[#242B1C] text-[#FAF8F2] p-3 rounded-xl flex justify-between">
+                      <span>합계: {menuTotal.toLocaleString()}원</span>
+                      <strong className="text-[#C4CFA8]">1/N: {Math.round(menuTotal / 2).toLocaleString()}원</strong>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <p className="font-extrabold">반경 500m 다음 코스 선택</p>
+                    {detailCafe.nextCourses.map((nc, idx) => (
+                      <div key={nc.name} onClick={() => setSelectedNextCourseIdx(idx)} className={`p-3 rounded-xl border cursor-pointer flex justify-between ${selectedNextCourseIdx === idx ? 'bg-[#E9EFE0] border-[#566B3B] font-bold' : 'bg-[#FAF8F2] border-[#E0DAC6]'}`}>
+                        <span>[{nc.type}] {nc.name}</span>
+                        <span>도보 {nc.walkMin}분</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 pt-1">
+                    <a href={`https://map.kakao.com/link/to/${encodeURIComponent(detailCafe.name)},${detailCafe.lat},${detailCafe.lng}`} target="_blank" rel="noreferrer" className="py-3 bg-[#C4CFA8] text-[#242B1C] font-extrabold rounded-full text-center">길찾기</a>
+                    <button onClick={() => { setVisited((p) => ({ ...p, [detailCafe.id]: true })); notify('다녀온 곳에 기록되었습니다.'); }} className="py-3 bg-[#EFECE1] font-bold rounded-full">방문체크</button>
+                    <button
+                      onClick={() => {
+                        const nc = detailCafe.nextCourses[selectedNextCourseIdx];
+                        setSavedCourse({ cafe: detailCafe, cafeCost: menuTotal, nextCourse: nc, totalCost: menuTotal + (nc?.estCost || 0) });
+                        setDetailCafe(null);
+                        setActiveTab('course');
+                        notify('데이트 코스에 확정되었습니다.');
+                      }}
+                      className="py-3 bg-[#566B3B] text-[#FAF8F2] font-extrabold rounded-full"
+                    >
+                      코스확정
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-[#F6F3EB]/95 border-t border-[#E3DEC9] py-2.5 grid grid-cols-4 text-[11px] z-40">
+            <button onClick={() => setActiveTab('explore')} className={activeTab === 'explore' ? 'text-[#566B3B] font-extrabold' : 'text-[#8E9682]'}>카페 탐색</button>
+            <button onClick={() => setActiveTab('match')} className={activeTab === 'match' ? 'text-[#566B3B] font-extrabold' : 'text-[#8E9682]'}>커플 매칭</button>
+            <button onClick={() => setActiveTab('course')} className={activeTab === 'course' ? 'text-[#566B3B] font-extrabold' : 'text-[#8E9682]'}>데이트 코스</button>
+            <button onClick={() => setActiveTab('archive')} className={activeTab === 'archive' ? 'text-[#566B3B] font-extrabold' : 'text-[#8E9682]'}>다녀온 곳</button>
+          </nav>
+        </div>
+      );
+    }
+
+    // DOM 및 React 스크립트 로드 완료 후 안전하게 마운트 (GitHub Pages 로딩 지연 방지)
+    function mountApp() {
+      const container = document.getElementById('root');
+      if (container && window.ReactDOM) {
+        const root = ReactDOM.createRoot(container);
+        root.render(<App />);
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', mountApp);
+    } else {
+      mountApp();
+    }
+  </script>
+</body>
+</html>
